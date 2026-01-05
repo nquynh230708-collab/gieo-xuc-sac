@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Xác suất Toán học - Cô Trịnh Thị Như Quỳnh</title>
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        :root { --primary: #1e3c72; --gold: #ffd700; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f0f2f5; margin: 0; padding: 20px; color: #333; }
+        .header { text-align: center; background: var(--primary); color: white; padding: 20px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); margin-bottom: 25px; }
+        
+        .main-grid { display: grid; grid-template-columns: 1fr 1.2fr 1.5fr; gap: 20px; max-width: 1700px; margin: auto; }
+        .card { background: white; padding: 25px; border-radius: 20px; box-shadow: 0 8px 25px rgba(0,0,0,0.1); border: 1px solid #e0e0e0; }
+        h2 { color: var(--primary); border-left: 8px solid var(--accent); padding-left: 15px; font-size: 32px; margin-top: 0; }
+
+        /* Controls */
+        .control-group { margin-bottom: 20px; }
+        select, input { width: 100%; padding: 15px; border-radius: 12px; border: 2px solid #ced4da; font-size: 22px; font-weight: bold; }
+        .btn { width: 100%; padding: 20px; font-size: 28px; font-weight: bold; color: white; border: none; border-radius: 15px; cursor: pointer; transition: transform 0.2s, background 0.3s; margin-top: 15px; }
+        .btn-roll { background: linear-gradient(135deg, #ff416c, #ff4b2b); box-shadow: 0 5px 15px rgba(255, 75, 43, 0.4); }
+        .btn-roll:active { transform: scale(0.95); }
+        .btn-analysis { background: #28a745; display: none; margin-top: 20px; }
+
+        /* Timer */
+        .timer-container { background: #000; color: #00ff00; font-family: 'Courier New', monospace; font-size: 70px; text-align: center; border-radius: 15px; padding: 10px; margin: 15px 0; border: 4px solid #333; }
+
+        /* Dice Display */
+        .dice-box { height: 300px; display: flex; justify-content: center; align-items: center; background: #f8f9fa; border-radius: 25px; border: 2px dashed #bbb; margin: 20px 0; position: relative; }
+        .dice-img { width: 160px; height: 160px; margin: 0 15px; }
+
+        /* Math Result Area */
+        .math-display { display: none; background: #fff; padding: 20px; border-radius: 15px; border: 2px solid var(--primary); line-height: 1.8; font-size: 24px; animation: fadeIn 0.5s; }
+        .math-label { color: #d32f2f; font-weight: bold; }
+        
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .footer { position: fixed; bottom: 20px; left: 20px; font-weight: bold; color: var(--primary); background: rgba(255,255,255,0.8); padding: 10px; border-radius: 8px; border-left: 5px solid var(--primary); }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1 style="font-size: 55px; margin: 0;">🎲 MÔ PHỎNG XÁC SUẤT TOÁN HỌC 9</h1>
+</div>
+
+<div class="main-grid">
+    <div class="card">
+        <h2>⚙️ Thiết lập</h2>
+        <div class="control-group">
+            <label style="font-weight: bold;">Số xúc xắc:</label>
+            <select id="numDice" onchange="initApp()">
+                <option value="1">1 xúc xắc</option>
+                <option value="2">2 xúc xắc</option>
+            </select>
+        </div>
+        <div class="control-group">
+            <label style="font-weight: bold;">Chọn biến cố (A):</label>
+            <select id="eventSelect" onchange="resetView()"></select>
+        </div>
+        <div class="control-group">
+            <label style="font-weight: bold;">Số lần thực nghiệm (n):</label>
+            <select id="trialSelect">
+                <option value="10">10 lần</option>
+                <option value="100" selected>100 lần</option>
+                <option value="1000">1000 lần</option>
+            </select>
+        </div>
+        <hr>
+        <h2>⏱️ Thảo luận nhóm</h2>
+        <div class="timer-container" id="timer">01:00</div>
+        <button class="btn btn-timer" style="background: #333;" onclick="startTimer()">🔔 BẮT ĐẦU ĐẾM</button>
+    </div>
+
+    <div class="card" style="text-align: center;">
+        <h2>🎰 Thực nghiệm</h2>
+        <div class="dice-box" id="diceArea">Sẵn sàng...</div>
+        <button class="btn btn-roll" onclick="runExperiment()">🚀 GIEO XÚC XẮC</button>
+        <button class="btn btn-analysis" id="analysisBtn" onclick="toggleAnalysis()">🔍 XEM PHÂN TÍCH TOÁN HỌC</button>
+        
+        <div id="quickStats" style="margin-top:20px; font-size: 26px; font-weight: bold; color: #1e3c72;"></div>
+    </div>
+
+    <div class="card">
+        <h2>📈 Kết quả chi tiết</h2>
+        <div id="mathContent" class="math-display">
+            </div>
+    </div>
+</div>
+
+<div class="footer">
+    Giáo viên: Trịnh Thị Như Quỳnh<br>Trường THCS Trần Hưng Đạo
+</div>
+
+<audio id="diceSound" src="https://www.soundjay.com/misc/sounds/dice-roll-1.mp3"></audio>
+<audio id="winSound" src="https://www.myinstants.com/media/sounds/tada.mp3"></audio>
+
+<script>
+    const diceImages = {
+        1: 'https://upload.wikimedia.org/wikipedia/commons/1/1b/Dice-1-b.svg',
+        2: 'https://upload.wikimedia.org/wikipedia/commons/5/5f/Dice-2-b.svg',
+        3: 'https://upload.wikimedia.org/wikipedia/commons/b/b1/Dice-3-b.svg',
+        4: 'https://upload.wikimedia.org/wikipedia/commons/f/fd/Dice-4-b.svg',
+        5: 'https://upload.wikimedia.org/wikipedia/commons/0/08/Dice-5-b.svg',
+        6: 'https://upload.wikimedia.org/wikipedia/commons/2/26/Dice-6-b.svg',
+        roll: 'https://upload.wikimedia.org/wikipedia/commons/a/a5/Dice_rolling.gif'
+    };
+
+    const database = {
+        1: [
+            { name: "Mặt lẻ", sample: "{1; 3; 5}", omega: "{1; 2; 3; 4; 5; 6}", nA: 3, nO: 6, fn: d => d[0]%2 !== 0 },
+            { name: "Mặt chấm là số nguyên tố", sample: "{2; 3; 5}", omega: "{1; 2; 3; 4; 5; 6}", nA: 3, nO: 6, fn: d => [2,3,5].includes(d[0]) },
+            { name: "Mặt chấm chia hết cho 3", sample: "{3; 6}", omega: "{1; 2; 3; 4; 5; 6}", nA: 2, nO: 6, fn: d => d[0]%3 === 0 }
+        ],
+        2: [
+            { name: "Hai mặt giống nhau", sample: "{(1,1); (2,2); (3,3); (4,4); (5,5); (6,6)}", omega: "36 cặp kết quả", nA: 6, nO: 36, fn: d => d[0] === d[1] },
+            { name: "Tổng số chấm bằng 7", sample: "{(1,6); (2,5); (3,4); (4,3); (5,2); (6,1)}", omega: "36 cặp kết quả", nA: 6, nO: 36, fn: d => (d[0]+d[1]) === 7 },
+            { name: "Tổng số chấm lớn hơn 10", sample: "{(5,6); (6,5); (6,6)}", omega: "36 cặp kết quả", nA: 3, nO: 36, fn: d => (d[0]+d[1]) > 10 }
+        ]
+    };
+
+    function initApp() {
+        const n = document.getElementById('numDice').value;
+        const select = document.getElementById('eventSelect');
+        select.innerHTML = '';
+        database[n].forEach((item, i) => {
+            let opt = document.createElement('option');
+            opt.value = i;
+            opt.innerHTML = item.name;
+            select.appendChild(opt);
+        });
+        resetView();
+    }
+
+    function resetView() {
+        document.getElementById('mathContent').style.display = 'none';
+        document.getElementById('analysisBtn').style.display = 'none';
+        document.getElementById('quickStats').innerHTML = '';
+        document.getElementById('diceArea').innerHTML = "Sẵn sàng...";
+    }
+
+    function runExperiment() {
+        document.getElementById('diceSound').play();
+        const n = parseInt(document.getElementById('numDice').value);
+        const area = document.getElementById('diceArea');
+        area.innerHTML = `<img src="${diceImages.roll}" class="dice-img">`;
+        if(n===2) area.innerHTML += `<img src="${diceImages.roll}" class="dice-img">`;
+
+        setTimeout(() => {
+            const trials = parseInt(document.getElementById('trialSelect').value);
+            const eventIdx = document.getElementById('eventSelect').value;
+            const eventInfo = database[n][eventIdx];
+            let k = 0;
+            let lastRoll = [];
+
+            for(let i=0; i<trials; i++) {
+                let d1 = Math.floor(Math.random()*6)+1;
+                let d2 = n===2 ? Math.floor(Math.random()*6)+1 : null;
+                let res = n===2 ? [d1, d2] : [d1];
+                if(eventInfo.fn(res)) k++;
+                if(i === trials-1) lastRoll = res;
+            }
+
+            area.innerHTML = `<img src="${diceImages[lastRoll[0]]}" class="dice-img">`;
+            if(n===2) area.innerHTML += `<img src="${diceImages[lastRoll[1]]}" class="dice-img">`;
+
+            document.getElementById('winSound').play();
+            document.getElementById('quickStats').innerHTML = `Kết quả: ${k}/${trials} lần thành công!`;
+            
+            // Chuẩn bị nội dung toán học ẩn bên trong
+            updateMathContent(k, trials, eventInfo);
+            document.getElementById('analysisBtn').style.display = 'block';
+        }, 1200);
+    }
+
+    function updateMathContent(k, n, info) {
+        const pExp = (k/n).toFixed(3);
+        const pTheo = (info.nA / info.nO).toFixed(3);
+        
+        let html = `
+            <p><span class="math-label">1. Không gian mẫu:</span><br>
+            \\( \\Omega = ${info.omega} \\) <br>
+            \\( \\Rightarrow n(\\Omega) = ${info.nO} \\)</p>
+
+            <p><span class="math-label">2. Biến cố A: "${info.name}"</span><br>
+            \\( A = ${info.sample} \\) <br>
+            \\( \\Rightarrow n(A) = ${info.nA} \\)</p>
+
+            <p><span class="math-label">3. Xác suất lý thuyết:</span><br>
+            \\( P(A) = \\frac{n(A)}{n(\\Omega)} = \\frac{${info.nA}}{${info.nO}} \\approx ${pTheo} \\)</p>
+
+            <hr>
+            <p><span class="math-label">4. Xác suất thực nghiệm:</span><br>
+            \\( P'(A) = \\frac{k}{n} = \\frac{${k}}{${n}} = ${pExp} \\)</p>
+            
+            <p style="background:#fff9c4; padding:10px; border-radius:10px;">
+                <b>Nhận xét:</b> Khi số lần gieo \\( n \\) càng lớn, xác suất thực nghiệm \\( ${pExp} \\) càng gần với xác suất lý thuyết \\( ${pTheo} \\).
+            </p>
+        `;
+        document.getElementById('mathContent').innerHTML = html;
+        MathJax.typeset(); // Yêu cầu MathJax vẽ lại công thức
+    }
+
+    function toggleAnalysis() {
+        const content = document.getElementById('mathContent');
+        content.style.display = (content.style.display === 'none' || content.style.display === '') ? 'block' : 'none';
+    }
+
+    function startTimer() {
+        let time = 60;
+        const display = document.getElementById('timer');
+        const interval = setInterval(() => {
+            let m = Math.floor(time/60);
+            let s = time%60;
+            display.innerHTML = `${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+            if(--time < 0) { clearInterval(interval); alert("Hết giờ thảo luận!"); }
+        }, 1000);
+    }
+
+    initApp();
+</script>
+</body>
+</html>
